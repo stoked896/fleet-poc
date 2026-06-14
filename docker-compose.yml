@@ -56,5 +56,18 @@ services:
         condition: service_healthy
     command: ["arq", "app.worker.WorkerSettings"]
 
+  simulator:
+    profiles: ["sim"]
+    build:
+      context: ./apps/simulator
+    environment:
+      API_URL: http://api:8000
+      SIMULATOR_DEVICE_COUNT: ${SIMULATOR_DEVICE_COUNT:-5}
+      SIMULATOR_INTERVAL_SECONDS: ${SIMULATOR_INTERVAL_SECONDS:-1.0}
+    depends_on:
+      api:
+        condition: service_started
+    restart: on-failure
+
 volumes:
   db_data:
