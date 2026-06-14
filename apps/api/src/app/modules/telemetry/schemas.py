@@ -33,6 +33,16 @@ class LatestStateSort(StrEnum):
     external_id = "external_id"
 
 
+class FleetStatusRead(BaseModel):
+    """Current vehicle counts per status, plus total. All statuses always present."""
+
+    moving: int = 0
+    idle: int = 0
+    charging: int = 0
+    faulted: int = 0
+    total: int = 0
+
+
 class LatestStateRead(BaseModel):
     vehicle_id: uuid.UUID
     external_id: str | None

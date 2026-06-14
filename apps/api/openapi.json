@@ -270,17 +270,59 @@
         ],
         "summary": "List Latest States",
         "operationId": "listLatestStates",
+        "parameters": [
+          {
+            "name": "sort_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LatestStateSort",
+              "default": "last_ts"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/LatestStateRead"
                   },
-                  "type": "array",
                   "title": "Response Listlateststates"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telemetry/fleet-status": {
+      "get": {
+        "tags": [
+          "telemetry"
+        ],
+        "summary": "Get Fleet Status",
+        "operationId": "getFleetStatus",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetStatusRead"
                 }
               }
             }
@@ -312,10 +354,202 @@
           }
         }
       }
+    },
+    "/api/anomalies": {
+      "get": {
+        "tags": [
+          "anomalies"
+        ],
+        "summary": "List Anomalies",
+        "operationId": "listAnomalies",
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "start_ts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Ts"
+            }
+          },
+          {
+            "name": "end_ts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Ts"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnomalyRead"
+                  },
+                  "title": "Response Listanomalies"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AnomalyRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/AnomalyType"
+          },
+          "timestamp": {
+            "type": "integer",
+            "title": "Timestamp"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "external_id",
+          "type",
+          "timestamp",
+          "detail"
+        ],
+        "title": "AnomalyRead"
+      },
+      "AnomalyType": {
+        "type": "string",
+        "enum": [
+          "overspeed",
+          "battery_drop",
+          "low_battery",
+          "error_code"
+        ],
+        "title": "AnomalyType"
+      },
+      "FleetStatusRead": {
+        "properties": {
+          "moving": {
+            "type": "integer",
+            "title": "Moving",
+            "default": 0
+          },
+          "idle": {
+            "type": "integer",
+            "title": "Idle",
+            "default": 0
+          },
+          "charging": {
+            "type": "integer",
+            "title": "Charging",
+            "default": 0
+          },
+          "faulted": {
+            "type": "integer",
+            "title": "Faulted",
+            "default": 0
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "FleetStatusRead",
+        "description": "Current vehicle counts per status, plus total. All statuses always present."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -337,8 +571,7 @@
             "title": "Vehicle Id"
           },
           "timestamp": {
-            "type": "string",
-            "format": "date-time",
+            "type": "integer",
             "title": "Timestamp"
           }
         },
@@ -357,9 +590,19 @@
             "format": "uuid",
             "title": "Vehicle Id"
           },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
           "last_ts": {
-            "type": "string",
-            "format": "date-time",
+            "type": "integer",
             "title": "Last Ts"
           },
           "lat": {
@@ -421,6 +664,7 @@
         "type": "object",
         "required": [
           "vehicle_id",
+          "external_id",
           "last_ts",
           "lat",
           "lon",
@@ -433,6 +677,14 @@
         ],
         "title": "LatestStateRead"
       },
+      "LatestStateSort": {
+        "type": "string",
+        "enum": [
+          "last_ts",
+          "external_id"
+        ],
+        "title": "LatestStateSort"
+      },
       "TelemetryCreate": {
         "properties": {
           "vehicle_id": {
@@ -440,8 +692,7 @@
             "title": "Vehicle Id"
           },
           "timestamp": {
-            "type": "string",
-            "format": "date-time",
+            "type": "integer",
             "title": "Timestamp"
           },
           "lat": {
@@ -493,7 +744,7 @@
           "status"
         ],
         "title": "TelemetryCreate",
-        "description": "A single reading as emitted by a device. ``vehicle_id`` is the device-facing\nexternal id (e.g. \"v-12\"), not the internal UUID."
+        "description": "A single reading as emitted by a device. ``vehicle_id`` is the device-facing\nexternal id (e.g. \"v-12\"); ``timestamp`` is epoch milliseconds."
       },
       "ValidationError": {
         "properties": {
@@ -537,43 +788,21 @@
       },
       "VehicleCreate": {
         "properties": {
-          "model": {
-            "type": "string",
-            "title": "Model"
-          },
           "external_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "External Id"
           }
         },
         "type": "object",
         "required": [
-          "model"
+          "external_id"
         ],
         "title": "VehicleCreate"
       },
       "VehicleRead": {
         "properties": {
-          "model": {
-            "type": "string",
-            "title": "Model"
-          },
           "external_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "External Id"
           },
           "id": {
@@ -594,7 +823,7 @@
         },
         "type": "object",
         "required": [
-          "model",
+          "external_id",
           "id",
           "created_at",
           "updated_at"
@@ -613,17 +842,6 @@
       },
       "VehicleUpdate": {
         "properties": {
-          "model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model"
-          },
           "external_id": {
             "anyOf": [
               {
@@ -650,16 +868,16 @@
             "type": "string",
             "title": "Name"
           },
-          "vehicle_count": {
+          "entry_count": {
             "type": "integer",
-            "title": "Vehicle Count"
+            "title": "Entry Count"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "vehicle_count"
+          "entry_count"
         ],
         "title": "ZoneRead"
       }

@@ -3,6 +3,7 @@ from fastapi import APIRouter, status
 from app.deps import SessionDep
 from app.modules.telemetry import use_cases
 from app.modules.telemetry.schemas import (
+    FleetStatusRead,
     IngestAck,
     LatestStateRead,
     LatestStateSort,
@@ -40,3 +41,8 @@ async def list_latest_states(
     session: SessionDep, sort_by: LatestStateSort = LatestStateSort.last_ts
 ) -> list[LatestStateRead]:
     return list(await use_cases.list_latest_states(session, sort_by))
+
+
+@router.get("/fleet-status", operation_id="getFleetStatus")
+async def get_fleet_status(session: SessionDep) -> FleetStatusRead:
+    return await use_cases.get_fleet_status(session)

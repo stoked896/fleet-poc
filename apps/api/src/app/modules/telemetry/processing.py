@@ -12,7 +12,6 @@ missions, maintenance) are stamped with the equivalent UTC datetime.
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,6 +21,7 @@ from app.modules.missions.models import Mission, MissionStatus
 from app.modules.telemetry.models import VehicleLatestState, VehicleStatus
 from app.modules.zones.use_cases import get_or_create_zone, increment_entry_count
 from app.settings import settings
+from app.timeutils import ms_to_dt
 
 
 @dataclass
@@ -37,10 +37,6 @@ class ReadingData:
     status: VehicleStatus
     error_codes: list[str] = field(default_factory=list)
     zone_entered: str | None = None
-
-
-def _ms_to_dt(ms: int) -> datetime:
-    return datetime.fromtimestamp(ms / 1000, tz=UTC)
 
 
 async def process_reading(session: AsyncSession, reading: ReadingData) -> None:
@@ -60,7 +56,7 @@ async def process_reading(session: AsyncSession, reading: ReadingData) -> None:
 def _detect_anomalies(
     session: AsyncSession, reading: ReadingData, state: VehicleLatestState | None
 ) -> None:
-    ts = _ms_to_dt(reading.timestamp)
+    ts = ms_to_dt(reading.timestamp)
 
     def add(type_: AnomalyType, detail: dict) -> None:
         session.add(
@@ -116,7 +112,7 @@ async def _handle_status(
     active_mission_id = state.active_mission_id if state else None
     active_maintenance_id = state.active_maintenance_id if state else None
     new_status = reading.status
-    ts = _ms_to_dt(reading.timestamp)
+    ts = ms_to_dt(reading.timestamp)
 
     # Recovered from a fault -> close the open maintenance record.
     if prev_status == VehicleStatus.faulted and new_status != VehicleStatus.faulted:

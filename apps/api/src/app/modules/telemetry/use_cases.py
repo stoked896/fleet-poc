@@ -1,10 +1,15 @@
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.telemetry.models import Telemetry, VehicleLatestState
-from app.modules.telemetry.schemas import LatestStateRead, LatestStateSort, TelemetryCreate
+from app.modules.telemetry.schemas import (
+    FleetStatusRead,
+    LatestStateRead,
+    LatestStateSort,
+    TelemetryCreate,
+)
 from app.modules.vehicles import use_cases as vehicles
 from app.modules.vehicles.models import Vehicle
 
@@ -65,3 +70,12 @@ async def list_latest_states(
         )
         for state, external_id in result.all()
     ]
+
+
+async def get_fleet_status(session: AsyncSession) -> FleetStatusRead:
+    """Current vehicle counts per status, from vehicle_latest_state."""
+    result = await session.execute(
+        select(VehicleLatestState.status, func.count()).group_by(VehicleLatestState.status)
+    )
+    counts = {status.value: count for status, count in result.all()}
+    return FleetStatusRead(**counts, total=sum(counts.values()))
