@@ -11,3 +11,6 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
+
+# openapi-ts crash logs
+openapi-ts-error-*.log
