@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 
-import type { LatestStateRead } from "@/client";
-import { listAnomaliesOptions } from "@/client/@tanstack/react-query.gen";
+import {
+	listAnomaliesOptions,
+	listLatestStatesOptions,
+} from "@/client/@tanstack/react-query.gen";
 import {
 	Sheet,
 	SheetContent,
@@ -13,18 +15,28 @@ import { statusLabel } from "@/lib/status";
 import { AnomaliesList } from "./AnomaliesList";
 
 interface VehicleDetailSheetProps {
-	row: LatestStateRead | null;
+	vehicleId: string | null;
 	onOpenChange: (open: boolean) => void;
 }
 
 export function VehicleDetailSheet({
-	row,
+	vehicleId,
 	onOpenChange,
 }: VehicleDetailSheetProps) {
-	const open = row !== null;
+	const open = vehicleId !== null;
+
+	// Live device row from the shared latest-states cache (same query key as
+	// DeviceTable), so the drawer keeps updating while open.
+	const { data: states } = useQuery({
+		...listLatestStatesOptions({ query: { sort_by: "external_id" } }),
+		refetchInterval: 1000,
+		enabled: open,
+	});
+	const row = states?.find((s) => s.vehicle_id === vehicleId) ?? null;
+
 	const { data, isLoading, isError } = useQuery({
 		...listAnomaliesOptions({
-			query: { vehicle_id: row?.vehicle_id ?? "", limit: 20 },
+			query: { vehicle_id: vehicleId ?? "", limit: 20 },
 		}),
 		refetchInterval: 1000,
 		enabled: open,

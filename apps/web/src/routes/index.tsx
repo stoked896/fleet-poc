@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
-import type { LatestStateRead } from "@/client";
 import {
 	getFleetStatusOptions,
 	listAnomaliesOptions,
@@ -30,7 +29,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Dashboard() {
-	const [selected, setSelected] = useState<LatestStateRead | null>(null);
+	const [selected, setSelected] = useState<string | null>(null);
 
 	const {
 		data: anomalies,
@@ -56,7 +55,7 @@ function Dashboard() {
 
 					<section>
 						<h2 className="mb-3 text-xl font-semibold">Devices</h2>
-						<DeviceTable onSelect={setSelected} />
+						<DeviceTable onSelect={(row) => setSelected(row.vehicle_id)} />
 					</section>
 
 					<section>
@@ -76,7 +75,7 @@ function Dashboard() {
 			</Tabs>
 
 			<VehicleDetailSheet
-				row={selected}
+				vehicleId={selected}
 				onOpenChange={(open) => {
 					if (!open) setSelected(null);
 				}}
