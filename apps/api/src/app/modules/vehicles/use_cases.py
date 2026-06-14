@@ -22,10 +22,26 @@ async def get_vehicle(session: AsyncSession, vehicle_id: uuid.UUID) -> Vehicle:
 
 
 async def create_vehicle(session: AsyncSession, data: VehicleCreate) -> Vehicle:
-    vehicle = Vehicle(model=data.model)
+    vehicle = Vehicle(external_id=data.external_id)
     session.add(vehicle)
     await session.flush()
     await session.refresh(vehicle)
+    return vehicle
+
+
+async def get_or_create_by_external_id(session: AsyncSession, external_id: str) -> Vehicle:
+    """Resolve a vehicle by its device-facing external id, creating it on first sight.
+
+    Telemetry arrives keyed by a human id (e.g. "v-12"); an unknown device is
+    auto-registered so ingestion never drops readings.
+    """
+    result = await session.execute(select(Vehicle).where(Vehicle.external_id == external_id))
+    vehicle = result.scalar_one_or_none()
+    if vehicle is None:
+        vehicle = Vehicle(external_id=external_id)
+        session.add(vehicle)
+        await session.flush()
+        await session.refresh(vehicle)
     return vehicle
 
 

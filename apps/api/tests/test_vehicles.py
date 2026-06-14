@@ -14,10 +14,10 @@ async def test_vehicle_crud(client: AsyncClient) -> None:
     assert resp.json() == []
 
     # create
-    resp = await client.post("/api/vehicles", json={"model": "Tesla Model 3"})
+    resp = await client.post("/api/vehicles", json={"external_id": "v-1"})
     assert resp.status_code == 201
     created = resp.json()
-    assert created["model"] == "Tesla Model 3"
+    assert created["external_id"] == "v-1"
     assert "id" in created
     vehicle_id = created["id"]
 
@@ -31,9 +31,9 @@ async def test_vehicle_crud(client: AsyncClient) -> None:
     assert resp.json()["id"] == vehicle_id
 
     # update
-    resp = await client.patch(f"/api/vehicles/{vehicle_id}", json={"model": "Tesla Model Y"})
+    resp = await client.patch(f"/api/vehicles/{vehicle_id}", json={"external_id": "v-1-renamed"})
     assert resp.status_code == 200
-    assert resp.json()["model"] == "Tesla Model Y"
+    assert resp.json()["external_id"] == "v-1-renamed"
 
     # delete
     resp = await client.delete(f"/api/vehicles/{vehicle_id}")

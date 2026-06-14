@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class VehicleBase(BaseModel):
-    model: str
+    external_id: str
 
 
 class VehicleCreate(VehicleBase):
@@ -13,7 +13,7 @@ class VehicleCreate(VehicleBase):
 
 
 class VehicleUpdate(BaseModel):
-    model: str | None = None
+    external_id: str | None = None
 
 
 class VehicleRead(VehicleBase):

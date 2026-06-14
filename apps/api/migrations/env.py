@@ -4,10 +4,9 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from app.database.base import Base
-
 # Import models so they register on Base.metadata for autogenerate.
-from app.modules.vehicles import models as _vehicle_models  # noqa: F401
+import app.models  # noqa: F401
+from app.database.base import Base
 from app.settings import settings
 
 config = context.config
@@ -41,7 +40,9 @@ def do_run_migrations(connection) -> None:
 
 
 async def run_migrations_online() -> None:
-    engine = create_async_engine(settings.database_url)
+    # AUTOCOMMIT so TimescaleDB statements that cannot run inside a transaction
+    # block (create_hypertable, CREATE MATERIALIZED VIEW ... WITH continuous) succeed.
+    engine = create_async_engine(settings.database_url, isolation_level="AUTOCOMMIT")
     async with engine.connect() as connection:
         await connection.run_sync(do_run_migrations)
     await engine.dispose()

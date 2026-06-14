@@ -2,7 +2,7 @@
 API_DIR := apps/api
 WEB_DIR := apps/web
 
-.PHONY: help up down logs migrate revision export-openapi gen-client api-dev web-dev install lint format test
+.PHONY: help up down logs migrate revision export-openapi gen-client api-dev web-dev worker-dev install lint format test
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -37,6 +37,9 @@ api-dev: ## Run the API locally (reload)
 
 web-dev: ## Run the frontend locally
 	cd $(WEB_DIR) && pnpm dev
+
+worker-dev: ## Run the arq telemetry worker locally
+	cd $(API_DIR) && uv run arq app.worker.WorkerSettings
 
 lint: ## Lint + typecheck both apps
 	cd $(API_DIR) && uv run ruff check . && uv run ty check

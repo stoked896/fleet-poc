@@ -14,4 +14,4 @@ class Vehicle(Base, TimestampMixin):
         primary_key=True,
         default=uuid.uuid4,
     )
-    model: Mapped[str] = mapped_column(String(255), nullable=False)
+    external_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)

@@ -221,6 +221,97 @@
           }
         }
       }
+    },
+    "/api/telemetry": {
+      "post": {
+        "tags": [
+          "telemetry"
+        ],
+        "summary": "Ingest Telemetry",
+        "operationId": "ingestTelemetry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelemetryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestAck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telemetry/latest": {
+      "get": {
+        "tags": [
+          "telemetry"
+        ],
+        "summary": "List Latest States",
+        "operationId": "listLatestStates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LatestStateRead"
+                  },
+                  "type": "array",
+                  "title": "Response Listlateststates"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zones": {
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "List Zones",
+        "operationId": "listZones",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ZoneRead"
+                  },
+                  "type": "array",
+                  "title": "Response Listzones"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -237,6 +328,172 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "IngestAck": {
+        "properties": {
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_id",
+          "timestamp"
+        ],
+        "title": "IngestAck",
+        "description": "Returned on accept. Exposes the resolved internal vehicle UUID."
+      },
+      "LatestStateRead": {
+        "properties": {
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "last_ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Ts"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "speed_mps": {
+            "type": "number",
+            "title": "Speed Mps"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "current_zone_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Zone Id"
+          },
+          "active_mission_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Mission Id"
+          },
+          "active_maintenance_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Maintenance Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_id",
+          "last_ts",
+          "lat",
+          "lon",
+          "battery_pct",
+          "speed_mps",
+          "status",
+          "current_zone_id",
+          "active_mission_id",
+          "active_maintenance_id"
+        ],
+        "title": "LatestStateRead"
+      },
+      "TelemetryCreate": {
+        "properties": {
+          "vehicle_id": {
+            "type": "string",
+            "title": "Vehicle Id"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "speed_mps": {
+            "type": "number",
+            "title": "Speed Mps"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "error_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Error Codes"
+          },
+          "zone_entered": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Entered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_id",
+          "timestamp",
+          "lat",
+          "lon",
+          "battery_pct",
+          "speed_mps",
+          "status"
+        ],
+        "title": "TelemetryCreate",
+        "description": "A single reading as emitted by a device. ``vehicle_id`` is the device-facing\nexternal id (e.g. \"v-12\"), not the internal UUID."
       },
       "ValidationError": {
         "properties": {
@@ -283,6 +540,17 @@
           "model": {
             "type": "string",
             "title": "Model"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
           }
         },
         "type": "object",
@@ -296,6 +564,17 @@
           "model": {
             "type": "string",
             "title": "Model"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
           },
           "id": {
             "type": "string",
@@ -322,6 +601,16 @@
         ],
         "title": "VehicleRead"
       },
+      "VehicleStatus": {
+        "type": "string",
+        "enum": [
+          "moving",
+          "idle",
+          "charging",
+          "faulted"
+        ],
+        "title": "VehicleStatus"
+      },
       "VehicleUpdate": {
         "properties": {
           "model": {
@@ -334,10 +623,45 @@
               }
             ],
             "title": "Model"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
           }
         },
         "type": "object",
         "title": "VehicleUpdate"
+      },
+      "ZoneRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "vehicle_count": {
+            "type": "integer",
+            "title": "Vehicle Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "vehicle_count"
+        ],
+        "title": "ZoneRead"
       }
     }
   }
