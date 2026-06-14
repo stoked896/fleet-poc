@@ -2,10 +2,18 @@
 API_DIR := apps/api
 WEB_DIR := apps/web
 
-.PHONY: help up down logs migrate revision export-openapi gen-client api-dev web-dev worker-dev simulate simulate-down install lint format test
+.PHONY: help start up down logs migrate revision export-openapi gen-client api-dev web-dev worker-dev simulate simulate-down install lint format test
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+
+start: ## One-shot: deps + backend stack + TS client + simulator, then the frontend (foreground)
+	$(MAKE) install
+	$(MAKE) up
+	$(MAKE) gen-client
+	$(MAKE) simulate
+	@echo "\n==> Stack up (db, redis, api, worker, simulator). Starting frontend on http://localhost:3000 ...\n"
+	$(MAKE) web-dev
 
 install: ## Install backend + frontend deps
 	cd $(API_DIR) && uv sync
