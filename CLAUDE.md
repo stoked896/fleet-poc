@@ -58,6 +58,42 @@ Wiring:
 
 Each route sets an explicit `operation_id` (e.g. `listVehicles`) — these become the generated client's function names, so keep them stable and meaningful.
 
+## Business domain
+
+The system ingests raw per-vehicle telemetry, then **derives** higher-level state (live status, missions, maintenance, zone activity, anomalies) from the stream of readings. Ingestion is the only write path that comes from outside; everything else is computed.
+
+### Ingestion & processing pipeline
+
+1. `POST /api/telemetry` (`ingestTelemetry`) persists a raw `Telemetry` row and returns `202 Accepted` immediately. It enqueues one arq job per reading, carrying the full reading payload so the worker needs no DB read-back.
+2. The worker runs `telemetry/processing.py::process_reading` in one transaction. It loads the vehicle's previous snapshot (`VehicleLatestState`), **diffs the new reading against it**, and emits anomalies, zone entry counts, and mission/maintenance transitions, then advances the snapshot.
+3. Out-of-order guard: readings with `timestamp <= last_ts` are dropped (no replay/reordering in the POC — see [[telemetry-queue-durability]]).
+
+Reading `timestamp`s are **epoch milliseconds**; derived business records (anomalies, missions, maintenance) are stamped with the equivalent UTC datetime via `app.timeutils.ms_to_dt`.
+
+### Entities
+
+- **vehicle** (`vehicles`) — the fleet unit. Thin: `id` + optional unique `external_id` (the customer/device-facing id). CRUD via `listVehicles`/`getVehicle`/`createVehicle`/`updateVehicle`/`deleteVehicle`. Everything else hangs off `vehicle_id`.
+
+- **telemetry** (`telemetry`) — raw reading: `lat`/`lon`, `battery_pct`, `speed_mps`, `status` (`moving`/`idle`/`charging`/`faulted`), `error_codes`, optional `zone_entered`. Composite PK `(vehicle_id, timestamp)`. Becomes a TimescaleDB hypertable in the migration (partitioned by time + vehicle hash). Append-only, never updated.
+
+- **vehicle_latest_state** (`vehicle_latest_state`) — one row per vehicle, upserted on every processed reading. Dual purpose: (a) serves the live-status query without scanning history, (b) is the "previous snapshot" the worker diffs against, and (c) holds `last_ts` as the processing cursor. Points at the current zone / active mission / active maintenance. Read via `listLatestStates` (sortable by `last_ts` or `external_id`) and `getFleetStatus` (counts per status). No write API — only the worker mutates it.
+
+- **anomaly** (`anomalies`) — flagged condition detected during processing. Types and triggers (thresholds in `app/settings.py`):
+  - `overspeed` — `speed_mps > max_speed_mps` (8.0)
+  - `low_battery` — `battery_pct < min_battery_pct` (15)
+  - `battery_drop` — battery falling faster than `max_battery_drop_pct_per_s` (2.0), computed from the delta vs. the previous snapshot
+  - `error_code` — one per code present in the reading's `error_codes`
+  
+  Read-only API: `listAnomalies` filtered by `vehicle_id` / `start_ts` / `end_ts` / `limit`.
+
+- **mission** (`missions`) — a run, opened when a vehicle starts `moving` and closed when it stops (`idle`/`charging`) → `completed`, or faults → `cancelled`. At most one `active` mission per vehicle (partial unique index). Derived only; no router.
+
+- **maintenance** (`maintenance`) — opened when a vehicle enters `faulted`, closed when it recovers to any non-faulted status. At most one `active` record per vehicle (partial unique index). Opening a maintenance also cancels the active mission. Derived only; no router.
+
+- **zone** (`zones`) — a named region with a historical `entry_count`. A reading's `zone_entered` field names the zone; the worker `get_or_create`s it and bumps `entry_count` only on a genuine transition (new zone ≠ current zone). Read via `listZones`.
+
+State transitions driven by `status` changes (in `_handle_status`): `→faulted` cancels mission + opens maintenance; `faulted→` closes maintenance; `→moving` opens a mission; `→idle/charging` completes the active mission.
+
 ## Frontend architecture
 
 Source under `apps/web/src/`. Import alias `@/` → `src/`.
