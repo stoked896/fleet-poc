@@ -107,10 +107,16 @@ New modules (follow `modules/vehicles/` shape):
 - `modules/telemetry/` — `models.py` (`Telemetry`, `VehicleLatestState`, `VehicleStatus`),
   `schemas.py` (`TelemetryCreate`, `IngestAck`, `LatestStateRead`, `LatestStateSort`),
   `use_cases.py` (`ingest`, `list_latest_states(sort_by)` — joins `vehicles` for `external_id`),
-  `routes.py` (`ingestTelemetry` → 202; `listLatestStates?sort_by=last_ts|external_id`),
+  `routes.py` (`ingestTelemetry` → 202; `listLatestStates?sort_by=last_ts|external_id`;
+  `getFleetStatus` → `GET /api/telemetry/fleet-status`, per-status counts + total from
+  `vehicle_latest_state`, all 4 statuses zero-filled),
   `processing.py` (`ReadingData` dataclass + diff engine; the worker passes the whole reading so
   no telemetry re-query).
-- `modules/anomalies/`, `modules/missions/`, `modules/maintenance/` (models only),
+- `app/timeutils.py` — `ms_to_dt` / `dt_to_ms` (shared by processing + anomalies).
+- `modules/anomalies/` — models + `schemas.py` (`AnomalyRead`), `use_cases.py`
+  (`list_anomalies` — vehicle + epoch-ms range filters, newest-first, default limit 10/cap 100,
+  joins `vehicles` for `external_id`), `routes.py` (`listAnomalies` → `GET /api/anomalies`).
+- `modules/missions/`, `modules/maintenance/` (models only),
   `modules/zones/` (`Zone` with `entry_count`, `seed_zones`/`get_or_create_zone`/`increment_entry_count`/`list_zones` + `listZones`).
 
 Wiring / infra:
