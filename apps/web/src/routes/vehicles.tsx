@@ -35,7 +35,7 @@ function VehiclesPage() {
 				<Table>
 					<TableHeader>
 						<TableRow>
-							<TableHead>Model</TableHead>
+							<TableHead>External ID</TableHead>
 							<TableHead>ID</TableHead>
 							<TableHead>Created</TableHead>
 						</TableRow>
@@ -50,7 +50,9 @@ function VehiclesPage() {
 						) : (
 							vehicles.map((vehicle) => (
 								<TableRow key={vehicle.id}>
-									<TableCell className="font-medium">{vehicle.model}</TableCell>
+									<TableCell className="font-medium">
+										{vehicle.external_id}
+									</TableCell>
 									<TableCell className="font-mono text-xs">
 										{vehicle.id}
 									</TableCell>
