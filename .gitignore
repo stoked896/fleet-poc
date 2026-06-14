@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ty_cache/
+
+# Node
+node_modules/
+.output/
+.nitro/
+.tanstack/
+dist/
+.vinxi/
+
+# Generated API client
+apps/web/src/client/
+
+# Env
+.env
+*.local
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
